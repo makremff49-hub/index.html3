@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Preloader مع صوت ودوران بطيء</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+    }
+    .preloader-container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 10;
+      overflow: hidden;
+      transition: opacity 0.7s;
+    }
+    .preloader {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border-radius: 50%;
+      z-index: 2;
+      filter: drop-shadow(0 0 8px #a3001b);
+      animation: grow 2.2s cubic-bezier(.25,1.5,.5,1) forwards;
+    }
+    @keyframes grow {
+      0% {
+        transform: scale(0.08);
+        opacity: 0.2;
+      }
+      20% {
+        opacity: 0.4;
+      }
+      60% {
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    .crack {
+      position: absolute;
+      width: 80px;
+      aspect-ratio: 1;
+      background: #a3001b;
+      clip-path: polygon(
+        50% 0%,
+        61% 35%,
+        98% 35%,
+        68% 57%,
+        79% 91%,
+        50% 70%,
+        21% 91%,
+        32% 57%,
+        2% 35%,
+        39% 35%
+      );
+      animation: rotate 2.7s linear infinite;
+      box-shadow: 0 0 20px #a3001b99;
+    }
+    .crack2 { width: 96px; animation-delay: 0.3s; }
+    .crack3 { width: 112px; animation-delay: 0.6s; }
+    .crack4 { width: 128px; animation-delay: 0.9s; }
+    .crack5 { width: 144px; animation-delay: 1.2s; }
+    @keyframes rotate { to { rotate: 360deg; } }
+
+    .progress-bar-container {
+      width: 300px;
+      margin-top: 40px;
+      text-align: center;
+      z-index: 3;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 18px;
+      background: #ddd;
+      border-radius: 9px;
+      overflow: hidden;
+      box-shadow: 0 0 12px #a3001b55;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffc9d0 0%, #a3001b 100%);
+      border-radius: 9px 0 0 9px;
+      transition: width 0.4s;
+      box-shadow: 0 0 20px #a3001b55;
+    }
+    .progress-text {
+      color: #a3001b;
+      font-family: sans-serif;
+      margin-top: 8px;
+      font-size: 1.2em;
+      letter-spacing: 1px;
+      text-shadow: 0 0 6px #ffd6dd;
+    }
+
+    /* شاشة المحتوى النهائي: صورة الشخصية كخلفية للشاشة كلها لكن مصغرة 20% */
+    #main-content {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 1;
+      background: #eaeaea;
+      text-align: center;
+    }
+    #character-image {
+      width: 80vw;
+      max-width: 480px;
+      height: auto;
+      margin-top: 40px;
+      box-shadow: 0 0 30px #0002;
+      border-radius: 12px;
+      background: #fff;
+      display: inline-block;
+      cursor: pointer;
+      transition: box-shadow 0.3s;
+    }
+    @media (max-width: 600px) {
+      #character-image {
+        width: 80vw;
+        max-width: 80vw;
+      }
+    }
+    /* ردة فعل اهتزاز */
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+      100% { transform: translateX(0); }
+    }
+    #character-image.shake {
+      animation: shake 0.45s;
+      box-shadow: 0 0 50px #a3001b44;
+    }
+  </style>
+</head>
+<body>
+  <div class="preloader-container" id="preloader">
+    <div class="preloader">
+      <div class="crack crack1"></div>
+      <div class="crack crack2"></div>
+      <div class="crack crack3"></div>
+      <div class="crack crack4"></div>
+      <div class="crack crack5"></div>
+    </div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="bar"></div>
+      </div>
+      <div class="progress-text" id="percent">0%</div>
+    </div>
+  </div>
+  <div id="main-content">
+    <img id="character-image" src="logo.png" alt="الشخصية" />
+  </div>
+  <script>
+    // تحريك النسبة المئوية والشريط
+    let percent = 0;
+    const percentText = document.getElementById('percent');
+    const bar = document.getElementById('bar');
+    function animateProgress() {
+      if (percent < 100) {
+        percent += 1;
+        bar.style.width = percent + '%';
+        percentText.textContent = percent + '%';
+        setTimeout(animateProgress, 35);
+      } else {
+        showMainContent();
+      }
+    }
+    animateProgress();
+
+    // تشغيل صوت beep عند كل دورة كاملة
+    let beepInterval;
+    function playBeep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 700;
+      gain.gain.value = 0.07;
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start();
+      setTimeout(() => {
+        oscillator.stop();
+        ctx.close();
+      }, 120);
+    }
+    function startBeepOnLoop() {
+      playBeep();
+      beepInterval = setInterval(playBeep, 2700);
+    }
+    setTimeout(startBeepOnLoop, 2300);
+
+    // إظهار صورة الشخصية بعد الانتهاء
+    function showMainContent() {
+      clearInterval(beepInterval);
+      const preloader = document.getElementById('preloader');
+      preloader.style.opacity = '0';
+      setTimeout(() => {
+        preloader.style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+      }, 800);
+    }
+
+    // حركة اهتزاز بسيطة عند الضغط
+    document.addEventListener("DOMContentLoaded", function() {
+      const img = document.getElementById('character-image');
+      if (img) {
+        img.addEventListener('click', function() {
+          img.classList.add('shake');
+          setTimeout(function() {
+            img.classList.remove('shake');
+          }, 450); // مدة الاهتزاز
+        });
+      }
+    });
+  </script>
+</body>
+</html>
